@@ -1,16 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Fraunces } from "next/font/google";
-import { X, ArrowRight, MapPin } from "lucide-react";
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
+import { motion } from "framer-motion";
+import { MapPin } from "lucide-react";
+import AnnouncementDialog, { Actions, fraunces } from "./AnnouncementDialog";
 
 const ACCEPTANCES = [
   { workshop: "Reliable Evaluation for Language Models", domain: "RL Evaluation" },
@@ -27,50 +19,6 @@ const ACCEPTANCES = [
 
 const SUMMARY =
   "Spanning reinforcement learning, AI agents, Scientific ML, physics-informed AI with simulations, small language models, computer vision, LLM inference, and energy systems.";
-
-/* ─── Shared bits ─── */
-
-const CONFETTI_COLORS = ["#1B56FD", "#5B8AFF", "#D9B866", "#FF6B6B", "#3DDC97", "#FFFFFF"];
-
-// Deterministic pseudo-random so server/client renders agree.
-const CONFETTI = Array.from({ length: 48 }, (_, i) => {
-  const r = (n: number) => ((Math.sin(i * 97.13 + n * 13.7) + 1) / 2);
-  return {
-    left: r(1) * 100,
-    drift: (r(2) - 0.5) * 160,
-    rotate: (r(3) - 0.5) * 720,
-    delay: r(4) * 0.6,
-    duration: 2.2 + r(5) * 1.6,
-    w: 5 + r(6) * 6,
-    h: r(7) > 0.5 ? 10 + r(8) * 6 : 5 + r(8) * 4,
-    round: r(9) > 0.7,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  };
-});
-
-// One-shot confetti fall over the card to mark the double-digit milestone.
-function Confetti() {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden>
-      {CONFETTI.map((c, i) => (
-        <motion.span
-          key={i}
-          className="absolute top-0 block"
-          style={{
-            left: `${c.left}%`,
-            width: c.w,
-            height: c.h,
-            background: c.color,
-            borderRadius: c.round ? "9999px" : "1px",
-          }}
-          initial={{ y: -30, x: 0, rotate: 0, opacity: 1 }}
-          animate={{ y: 720, x: c.drift, rotate: c.rotate, opacity: [1, 1, 0] }}
-          transition={{ delay: 0.5 + c.delay, duration: c.duration, ease: "easeIn" }}
-        />
-      ))}
-    </div>
-  );
-}
 
 function NeurIPSLogo({ height }: { height: number }) {
   return (
@@ -152,33 +100,12 @@ function VenueSkyline() {
   );
 }
 
-function Actions({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row">
-      <button
-        onClick={onClose}
-        className={`inline-flex items-center justify-center rounded-full border px-6 py-2.5 text-sm font-semibold transition-colors cursor-pointer border-[color:var(--paper-rule)] text-[color:var(--paper-ink)] hover:bg-black/[0.03]`}
-      >
-        Continue to site
-      </button>
-      <a
-        href="/publications"
-        onClick={onClose}
-        className={`group inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-all cursor-pointer bg-accent text-white hover:bg-accent-hover`}
-      >
-        Explore our research
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </a>
-    </div>
-  );
-}
-
 /* ─── Card: royal-blue cover panel + index list ─── */
 
 function CoverCard({ onClose }: { onClose: () => void }) {
   return (
     <div className="grid h-full sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="neurips-cover relative flex flex-col justify-between overflow-hidden px-7 py-8 sm:px-8 sm:py-10 text-white">
+      <div className="announcement-cover relative flex flex-col justify-between overflow-hidden px-7 py-8 sm:px-8 sm:py-10 text-white">
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -bottom-12 -right-12 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative">
@@ -196,7 +123,7 @@ function CoverCard({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div className="neurips-paper flex flex-col px-6 py-8 sm:px-9 sm:py-7">
+      <div className="announcement-paper flex flex-col px-6 py-8 sm:px-9 sm:py-7">
         <div className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--paper-muted)]">
           Vizuara Research
         </div>
@@ -206,7 +133,7 @@ function CoverCard({ onClose }: { onClose: () => void }) {
           {ACCEPTANCES.map((a, i) => (
             <motion.li
               key={a.workshop}
-              className="neurips-row flex items-baseline gap-3 py-2.5 sm:py-[7px]"
+              className="announcement-row flex items-baseline gap-3 py-2.5 sm:py-[7px]"
               initial={{ opacity: 0, x: 8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 + i * 0.05, duration: 0.4 }}
@@ -231,99 +158,11 @@ function CoverCard({ onClose }: { onClose: () => void }) {
   );
 }
 
-/* ─── Shell ─── */
-
 // Controlled by the parent (opened from the announcement banner).
-export default function NeurIPSAnnouncement({ open, onClose: close }: { open: boolean; onClose: () => void }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, close]);
-
+export default function NeurIPSAnnouncement({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="neurips-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.35 }}
-          onClick={close}
-        >
-          <style>{`
-            .neurips-overlay {
-              background: rgba(10, 14, 42, 0.42);
-              backdrop-filter: blur(10px) saturate(120%);
-              -webkit-backdrop-filter: blur(10px) saturate(120%);
-            }
-            .neurips-paper {
-              --paper: #FFFCF5;
-              --paper-ink: #0A0E2A;
-              --paper-muted: #5C5F73;
-              --paper-rule: #E4DCC6;
-              --paper-gold: #A8862F;
-              background:
-                radial-gradient(120% 60% at 50% 0%, rgba(1,24,216,0.06), transparent 60%),
-                radial-gradient(80% 50% at 100% 100%, rgba(233,223,195,0.55), transparent 70%),
-                var(--paper);
-              color: var(--paper-ink);
-            }
-            .dark .neurips-paper {
-              --paper: #0D1025;
-              --paper-ink: #EDEAE0;
-              --paper-muted: #9AA2B5;
-              --paper-rule: #262A4D;
-              --paper-gold: #D9B866;
-              background:
-                radial-gradient(120% 60% at 50% 0%, rgba(27,86,253,0.14), transparent 60%),
-                var(--paper);
-            }
-            .neurips-cover {
-              background:
-                radial-gradient(100% 70% at 0% 0%, rgba(91,138,255,0.45), transparent 60%),
-                linear-gradient(165deg, #1B56FD 0%, #0118D8 45%, #0A0E2A 100%);
-            }
-            .neurips-scroll { scrollbar-width: none; }
-            .neurips-scroll::-webkit-scrollbar { display: none; }
-            .neurips-row { border-bottom: 1px dashed var(--paper-rule); }
-          `}</style>
-
-          <motion.div
-            className="relative w-full max-w-3xl"
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="neurips-title"
-              className="neurips-scroll relative w-full max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-md shadow-[0_30px_80px_-20px_rgba(10,14,42,0.55)]"
-            >
-              <button
-                onClick={close}
-                aria-label="Close announcement"
-                className="absolute top-3 right-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-[#0A0E2A] shadow-sm backdrop-blur transition-colors hover:bg-white cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              <CoverCard onClose={close} />
-              <Confetti />
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <AnnouncementDialog open={open} onClose={onClose} titleId="neurips-title">
+      <CoverCard onClose={onClose} />
+    </AnnouncementDialog>
   );
 }

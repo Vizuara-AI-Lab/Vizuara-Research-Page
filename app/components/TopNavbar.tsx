@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
-import AnnouncementBanner from "./AnnouncementBanner";
+import AnnouncementBanner, { type AnnouncementDetails } from "./AnnouncementBanner";
+import AAAIAnnouncement from "./AAAIAnnouncement";
 import NeurIPSAnnouncement from "./NeurIPSAnnouncement";
 
-const BANNER_KEY = "vizuara-banner-oct26-dismissed";
+// Bump when the banner gets new news, so people who dismissed the old one see it.
+const BANNER_KEY = "vizuara-banner-dec26-dismissed";
+const POPUP_KEY = "vizuara-aaai27-popup-seen";
 
 const nav = [
   { label: "Team", href: "/team" },
@@ -23,7 +26,7 @@ export default function TopNavbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(true);
-  const [neuripsOpen, setNeuripsOpen] = useState(false);
+  const [details, setDetails] = useState<AnnouncementDetails | null>(null);
 
   // Read the dismissal flag after mount (localStorage is client-only), then slide the banner in.
   useEffect(() => {
@@ -42,6 +45,25 @@ export default function TopNavbar() {
       localStorage.setItem(BANNER_KEY, "1");
     } catch {}
   };
+
+  // Open the AAAI pop-up once per browser session, shortly after the hero has painted.
+  useEffect(() => {
+    if (pathname !== "/") return;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(POPUP_KEY) === "1";
+    } catch {}
+    if (seen) return;
+    const t = setTimeout(() => setDetails((d) => d ?? "aaai"), 900);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  const closeDetails = useCallback(() => {
+    setDetails(null);
+    try {
+      sessionStorage.setItem(POPUP_KEY, "1");
+    } catch {}
+  }, []);
 
   // Banner only on the landing page, and it tucks away once the page scrolls.
   const showBanner = pathname === "/" && !bannerDismissed && !scrolled;
@@ -65,7 +87,7 @@ export default function TopNavbar() {
           transition={{ duration: 0.25 }}
           className="overflow-hidden"
         >
-          <AnnouncementBanner onClose={dismissBanner} onOpenDetails={() => setNeuripsOpen(true)} />
+          <AnnouncementBanner onClose={dismissBanner} onOpenDetails={setDetails} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -147,7 +169,8 @@ export default function TopNavbar() {
         )}
       </AnimatePresence>
     </nav>
-    <NeurIPSAnnouncement open={neuripsOpen} onClose={() => setNeuripsOpen(false)} />
+    <AAAIAnnouncement open={details === "aaai"} onClose={closeDetails} />
+    <NeurIPSAnnouncement open={details === "neurips"} onClose={closeDetails} />
     </div>
   );
 }

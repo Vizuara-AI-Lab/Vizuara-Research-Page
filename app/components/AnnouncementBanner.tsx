@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 
-const ANNOUNCEMENTS = [
-  { text: "10 papers accepted at NeurIPS 2026 Workshops", href: "/publications", opensDetails: true },
-  { text: "“No-Three-in-Line Problem” accepted in Frontiers in AI", href: "/publications", opensDetails: false },
+// Which acceptance pop-up an item's "See details" opens.
+export type AnnouncementDetails = "aaai" | "neurips";
+
+const ANNOUNCEMENTS: { text: string; href: string; details?: AnnouncementDetails }[] = [
+  { text: "11 papers accepted at AAAI 2027 Workshops", href: "/publications", details: "aaai" },
+  { text: "10 papers accepted at NeurIPS 2026 Workshops", href: "/publications", details: "neurips" },
+  { text: "“No-Three-in-Line Problem” accepted in Frontiers in AI", href: "/publications" },
 ];
 
 const ROTATE_MS = 4500;
@@ -18,7 +22,7 @@ export default function AnnouncementBanner({
   onOpenDetails,
 }: {
   onClose: () => void;
-  onOpenDetails: () => void;
+  onOpenDetails: (details: AnnouncementDetails) => void;
 }) {
   const [index, setIndex] = useState(0);
 
@@ -45,9 +49,9 @@ export default function AnnouncementBanner({
             key={index}
             href={item.href}
             onClick={(e) => {
-              if (!item.opensDetails) return;
+              if (!item.details) return;
               e.preventDefault();
-              onOpenDetails();
+              onOpenDetails(item.details);
             }}
             className="group flex min-w-0 items-center gap-2.5"
             initial={{ opacity: 0, y: 8 }}
